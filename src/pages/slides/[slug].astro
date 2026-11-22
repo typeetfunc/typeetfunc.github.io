@@ -1,0 +1,467 @@
+---
+import '../../styles/global.css';
+import { renderDeck, getDecks, type Deck } from '../../lib/slides';
+import { profile, publications } from '../../data/profile';
+
+export async function getStaticPaths() {
+  return getDecks().map((d) => ({ params: { slug: d.id }, props: { deck: d } }));
+}
+
+const { deck } = Astro.props as { deck: Deck };
+const base = import.meta.env.BASE_URL;
+const slides = await renderDeck(deck.body, `${base}slides/${deck.id}/`);
+const pub = publications.find((p) => p.slides === deck.id);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{deck.data.title} — slides — {profile.name}</title>
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body class="deck-body">
+    <div class="deck" id="deck">
+      {
+        slides.map((s, i) => (
+          <section class:list={['slide', ...s.classes]} data-index={i} aria-label={`Slide ${i + 1}`}>
+            <div class="slide-inner" set:html={s.html} />
+            {s.notes && <aside class="notes" set:html={s.notes} />}
+          </section>
+        ))
+      }
+    </div>
+
+    <div class="chrome">
+      <a class="back" href={base} title="Home">← {profile.name}</a>
+      <span class="title">{deck.data.title}</span>
+      <span class="right">
+        {pub?.article && <a href={`${base}writing/${pub.article}/`}>article</a>}
+        {pub?.video && <a href={pub.video}>video ↗</a>}
+        <button id="prev" aria-label="Previous slide">←</button>
+        <span id="counter">1 / {slides.length}</span>
+        <button id="next" aria-label="Next slide">→</button>
+        <button id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button>
+      </span>
+    </div>
+    <div class="progress"><span id="bar"></span></div>
+
+    <script>
+      const deck = document.getElementById('deck')!;
+      const slides = Array.from(deck.querySelectorAll<HTMLElement>('.slide'));
+      const counter = document.getElementById('counter')!;
+      const bar = document.getElementById('bar')!;
+      const W = 1280;
+      const H = 720;
+      let cur = 0;
+
+      function scale() {
+        const s = Math.min(window.innerWidth / W, (window.innerHeight - 44) / H);
+        document.documentElement.style.setProperty('--scale', String(s));
+      }
+
+      function fit(slide: HTMLElement) {
+        const inner = slide.querySelector<HTMLElement>('.slide-inner')!;
+        if (slide.dataset.fitted) return;
+        inner.style.fontSize = '';
+        const basePx = parseFloat(getComputedStyle(inner).fontSize);
+        let size = 1;
+        // shrink type until the content fits the 16:9 canvas
+        const pres = Array.from(inner.querySelectorAll<HTMLElement>('pre'));
+        const shrinkWide = () =>
+          pres.forEach((p) => {
+            p.style.fontSize = '';
+            let px = parseFloat(getComputedStyle(p).fontSize);
+            while (p.scrollWidth > p.clientWidth + 1 && px > 9) {
+              px -= 0.5;
+              p.style.fontSize = `${px}px`;
+            }
+          });
+        shrinkWide();
+        while (inner.scrollHeight > inner.clientHeight + 1 && size > 0.45) {
+          size -= 0.03;
+          inner.style.fontSize = `${basePx * size}px`;
+          shrinkWide();
+        }
+        slide.dataset.fitted = '1';
+      }
+
+      function show(i: number, push = true) {
+        cur = Math.max(0, Math.min(slides.length - 1, i));
+        slides.forEach((s, j) => s.classList.toggle('active', j === cur));
+        counter.textContent = `${cur + 1} / ${slides.length}`;
+        bar.style.width = `${((cur + 1) / slides.length) * 100}%`;
+        fit(slides[cur]);
+        if (push) history.replaceState(null, '', `#${cur + 1}`);
+      }
+
+      const fromHash = () => (parseInt(location.hash.slice(1), 10) || 1) - 1;
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'j', 'l'].includes(e.key)) {
+          e.preventDefault();
+          show(cur + 1);
+        } else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'k', 'h'].includes(e.key)) {
+          e.preventDefault();
+          show(cur - 1);
+        } else if (e.key === 'Home') show(0);
+        else if (e.key === 'End') show(slides.length - 1);
+        else if (e.key === 'f') toggleFs();
+        else if (e.key === 'n') document.body.classList.toggle('show-notes');
+      });
+
+      function toggleFs() {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.();
+      }
+
+      document.getElementById('prev')!.addEventListener('click', () => show(cur - 1));
+      document.getElementById('next')!.addEventListener('click', () => show(cur + 1));
+      document.getElementById('fs')!.addEventListener('click', toggleFs);
+
+      let touchX: number | null = null;
+      deck.addEventListener('touchstart', (e) => (touchX = e.touches[0].clientX), { passive: true });
+      deck.addEventListener('touchend', (e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+        touchX = null;
+      });
+
+      window.addEventListener('resize', scale);
+      window.addEventListener('hashchange', () => show(fromHash(), false));
+      scale();
+      show(fromHash(), false);
+      const refit = () => {
+        slides.forEach((s) => delete s.dataset.fitted);
+        fit(slides[cur]);
+      };
+      document.fonts.ready.then(refit);
+      window.addEventListener('load', refit);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .deck-body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-soft);
+  }
+  .deck {
+    position: fixed;
+    inset: 0 0 44px 0;
+    display: grid;
+    place-items: center;
+  }
+  .slide {
+    position: absolute;
+    width: 1280px;
+    height: 720px;
+    transform: scale(var(--scale, 1));
+    background: var(--bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 40px rgb(0 0 0 / 0.08);
+    display: none;
+    overflow: hidden;
+  }
+  .slide.active {
+    display: block;
+  }
+  .slide-inner {
+    position: absolute;
+    inset: 56px 84px 48px;
+    overflow: hidden;
+    line-height: 1.45;
+    font-size: 27px;
+  }
+  .slide-inner > :first-child {
+    margin-top: 0;
+  }
+  .slide h1 {
+    font-weight: 400;
+    font-size: 1.9em;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.7em;
+  }
+  .slide h2 {
+    font-weight: 500;
+    font-size: 1.25em;
+    margin: 0.6em 0 0.4em;
+  }
+  .slide h3 {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.6em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0.9em 0 0.4em;
+  }
+  .slide h4 {
+    font-size: 0.95em;
+    font-weight: 600;
+    margin: 0.7em 0 0.3em;
+  }
+  .slide p {
+    margin: 0 0 0.55em;
+  }
+  .slide ul,
+  .slide ol {
+    margin: 0 0 0.6em;
+    padding-left: 1.1em;
+  }
+  .slide li {
+    margin: 0.12em 0;
+  }
+  .slide li::marker {
+    color: var(--accent);
+  }
+  .slide pre {
+    font-size: 0.7em;
+    line-height: 1.5;
+    padding: 0.8em 1em;
+    margin: 0.5em 0 0.8em;
+    border-radius: 8px;
+    background: var(--bg-soft) !important;
+    border: 1px solid var(--rule);
+    overflow: hidden;
+  }
+  .slide :not(pre) > code {
+    font-size: 0.8em;
+  }
+  .slide blockquote {
+    margin: 0.6em 0 0.9em;
+    padding-left: 0.9em;
+    border-left: 3px solid var(--accent);
+    font-style: italic;
+  }
+  .slide blockquote p.who {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 0.55em;
+    color: var(--muted);
+  }
+  .slide img {
+    max-width: 100%;
+    max-height: 330px;
+    display: block;
+    margin: 0.4em auto;
+    object-fit: contain;
+  }
+  .slide img[src$='.svg'] {
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+    object-fit: contain;
+  }
+  .slide .cols img[src$='.svg'] {
+    max-height: 230px;
+  }
+  .slide .card {
+    font-size: 0.8em;
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.9em 1.2em 0.4em;
+    margin: 0 0 0.9em;
+    background: var(--bg-soft);
+  }
+  .slide .card pre {
+    background: var(--bg) !important;
+    white-space: pre-wrap;
+  }
+  .slide strong {
+    font-weight: 600;
+  }
+  .slide a {
+    text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+
+  /* layouts */
+  .slide .cols {
+    display: grid;
+    grid-template-columns: var(--ratio, 1fr) 1fr;
+    gap: 1.6em;
+    align-items: start;
+  }
+  .slide .cols .col {
+    min-width: 0;
+  }
+  .slide .cols .col > :first-child {
+    margin-top: 0;
+  }
+  .slide .center {
+    text-align: center;
+  }
+  .slide .center img {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .slide .big {
+    font-size: 2.2em;
+    text-align: center;
+    margin-top: 0.6em;
+  }
+  .slide .muted {
+    color: var(--muted);
+  }
+
+  .slide.title .slide-inner,
+  .slide.middle .slide-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide.title h1 {
+    font-size: 2.6em;
+    max-width: 16em;
+  }
+  .slide.title p {
+    font-family: var(--mono);
+    font-size: 0.6em;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .slide.section {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .slide.section .slide-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide.section h1 {
+    font-size: 2.4em;
+  }
+  .slide.image .slide-inner {
+    display: flex;
+    flex-direction: column;
+  }
+  .slide.image .slide-inner > p:has(img) {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+  }
+  .slide.image .slide-inner > p:has(img) img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    object-fit: contain;
+  }
+
+  .notes {
+    display: none;
+  }
+  .show-notes .slide.active .notes {
+    display: block;
+    position: fixed;
+  }
+
+  /* chrome */
+  .chrome {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 1rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .chrome a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .chrome a:hover {
+    color: var(--accent);
+  }
+  .chrome .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chrome .right {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    white-space: nowrap;
+  }
+  .chrome button {
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.15rem 0.5rem;
+    cursor: pointer;
+  }
+  .chrome button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .progress {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s;
+  }
+  @media (max-width: 640px) {
+    .chrome .title,
+    .chrome .right a {
+      display: none;
+    }
+  }
+
+  :fullscreen .chrome {
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  :fullscreen .chrome:hover {
+    opacity: 1;
+  }
+
+  @media print {
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+    .deck-body {
+      height: auto;
+      overflow: visible;
+      background: #fff;
+    }
+    .deck {
+      position: static;
+      display: block;
+    }
+    .slide {
+      display: block !important;
+      position: relative;
+      transform: none;
+      box-shadow: none;
+      break-after: page;
+    }
+    .chrome,
+    .progress {
+      display: none;
+    }
+  }
+</style>

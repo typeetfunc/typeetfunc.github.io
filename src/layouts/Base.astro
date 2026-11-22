@@ -1,0 +1,44 @@
+---
+import '../styles/global.css';
+import { profile } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = profile.summary } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const fullTitle = title ? `${title} — ${profile.name}` : `${profile.name} — ${profile.role}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a class="home" href={base}>{profile.name}</a>
+        <nav>
+          <a href={`${base}#writing`}>Writing &amp; talks</a>
+          <a href="https://github.com/typeetfunc">GitHub</a>
+        </nav>
+      </header>
+      <main>
+        <slot />
+      </main>
+      <footer class="site-footer">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <span>Built with Astro · hosted on GitHub Pages</span>
+      </footer>
+    </div>
+  </body>
+</html>
