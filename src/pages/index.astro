@@ -27,7 +27,7 @@ const base = import.meta.env.BASE_URL;
         beliefs.map((b) => (
           <li>
             <h3>{b.title}</h3>
-            {b.body.map((para) => <p>{para}</p>)}
+            {b.body.map((para) => <p set:html={para} />)}
           </li>
         ))
       }
