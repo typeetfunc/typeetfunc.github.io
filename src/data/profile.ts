@@ -30,7 +30,7 @@ export const beliefs: { title: string; body: string[] }[] = [
   {
     title: "We don’t build software, we grow it",
     body: [
-      'Words like “build”, “develop” and “architecture” gave us an illusion of full control. AI shatters it: software evolves by its own internal logic. Our job is to prepare fertile ground and set the constraints that speed up its growth and steer it where we need. Norbert Wiener named this process “<a href="https://github.com/typeetfunc/stepwise-refinement/blob/main/docs/refinement-background.md">Stepwise refinement</a>”.',
+      'Words like “build”, “develop” and “architecture” gave us an illusion of full control. AI shatters it: software evolves by its own internal logic. Our job is to prepare fertile ground and set the constraints that speed up its growth and steer it where we need. Niklaus Wirth named this process “<a href="https://github.com/typeetfunc/stepwise-refinement/blob/main/docs/refinement-background.md">Stepwise refinement</a>”.',
       'That brings verification and validation back to the forefront: property-based testing, model-based testing, lightweight model checking, type-level programming, mutation testing. The line between code and documentation blurs too, so the ideas of literate programming matter again - documentation should be treated as code.',
     ],
   },
