@@ -28,6 +28,12 @@ export const beliefs: { title: string; body: string[] }[] = [
     ],
   },
   {
+    title: 'Software and organizations are both autonomous systems',
+    body: [
+      'The founders of programming viewed organizations and business processes—just like software—as autonomous, evolving systems. Today, thanks to AI, we are returning to this approach. Forward deployed engineering shows that for the proper integration of software, we must view it as merely a part of the organizational structure and business processes. Conway’s Law and its inverse hold as much weight as the laws of physics.',
+    ],
+  },
+  {
     title: "We don’t build software, we grow it",
     body: [
       'Words like “build”, “develop” and “architecture” gave us an illusion of full control. AI shatters it: software evolves by its own internal logic. Our job is to prepare fertile ground and set the constraints that speed up its growth and steer it where we need. Niklaus Wirth named this process “<a href="https://github.com/typeetfunc/stepwise-refinement/blob/main/docs/refinement-background.md">Stepwise refinement</a>”.',
