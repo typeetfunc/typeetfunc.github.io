@@ -1,5 +1,6 @@
 export type Position = {
   company: string;
+  url?: string;
   context: string;
   role: string;
   period: string;
@@ -13,6 +14,7 @@ export type Position = {
 export const experience: Position[] = [
   {
     company: 'Singular Soft Group Ltd.',
+    url: 'https://singularsg.com/',
     context: 'Remote · Software outsourcing company (under 100 people), Singapore',
     role: 'Engineering Manager & Team Lead',
     period: '2015 – Present',

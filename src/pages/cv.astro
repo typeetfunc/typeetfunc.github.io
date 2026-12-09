@@ -19,7 +19,7 @@ import { experience } from '../data/cv';
             <p class="period label">{job.period}</p>
             <h3>{job.role}</h3>
             <p class="company">
-              {job.company} <span>· {job.context}</span>
+              {job.url ? <a href={job.url}>{job.company}</a> : job.company} <span>· {job.context}</span>
             </p>
             {job.about && <p class="about">{job.about}</p>}
             {(job.stack || job.team) && (
