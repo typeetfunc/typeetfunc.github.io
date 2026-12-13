@@ -1,6 +1,6 @@
 export const profile = {
   name: 'Andrii Melnikov',
-  role: 'Principal Fullstack Developer',
+  role: 'Principal Fullstack Engineer',
   years: 13,
   summary:
     'Fullstack developer, team lead and engineering manager with 13 years of experience across fast-moving startups and large enterprise systems. I care about business requirements, mentoring, and technical excellence and believe that modern technology highlights the importance of old, fundamental truths.',
