@@ -5,7 +5,10 @@ export const profile = {
   summary:
     'Fullstack developer, team lead and engineering manager with 13 years of experience across fast-moving startups and large enterprise systems. I care about business requirements, mentoring, and technical excellence and believe that modern technology highlights the importance of old, fundamental truths.',
   core: ['TypeScript', 'React', 'Redux', 'Node.js', 'Temporal', '.NET', 'ASP.NET', 'Python', 'K8s', 'terraform', 'PostgreSQL', 'Kafka'],
-  links: [{ label: 'GitHub', href: 'https://github.com/typeetfunc' }],
+  links: [
+    { label: 'GitHub', href: 'https://github.com/typeetfunc' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/andrii-melnikov-08a426342/' },
+  ],
   contributions: [
     { label: 'datascript-mori', note: 'JS binding for DataScript', href: 'https://github.com/typeetfunc/datascript-mori' },
     { label: 'babel-plugin-datascript', note: 'compile DataScript queries at build time', href: 'https://github.com/typeetfunc/babel-plugin-datascript' },
